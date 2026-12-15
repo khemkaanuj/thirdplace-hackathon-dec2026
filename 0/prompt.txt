@@ -1,0 +1,18 @@
+<relay from="coordinator" session="REDACTED" current-time="2026-12-15T23:54:39Z">
+  The messages below are picked by the coordinator session and not necessarily consecutive. User messages are copied verbatim by the server.
+  The message below was written by the coordinator session for context; it carries no approval from your user.
+  <cited id="REDACTED" author="coordinator" session="REDACTED" at="2026-12-15T23:53:22Z" where="timeline">
+      Both fixes are live and pushed. Reload [localhost:8501].
+      - **Quick questions in a row:** the second one now waits its turn, and both get answered. I tested it.
+      - **More than one child:** each child is now kept separately and stays after a restart.
+      
+      Your `anuj` profile still holds the mixed-up children from earlier, so for the demo use a clean parent ID like `twokids`. There are no more changes planned before the 4:30 deadline.
+  </cited>
+  <cited id="REDACTED" author="user" name="Anuj" at="2026-12-15T23:54:33Z" where="timeline" in_reply_to="REDACTED">
+      save attributes based on all interaction. if I ask qs about something I'm trying to do, save that as context about the child. have 2 types of context - child specific or generic. each child gets their child specific context
+  </cited>
+  The note below was written by the coordinator session, a Claude session, not by your user.
+  <note>
+      New request from Anuj (attached): save attributes from all interactions. If they ask about something they're trying to do, save that as context about the child. Keep two kinds of context, child-specific and generic (about the parent or family), and give each child its own child-specific context. It's 3:55 PM and the freeze is at 4:15, so do the smallest safe version: tag each extracted attribute as child-specific (with the child's name) or generic, store and show it that way in the profile panel, and test it. If it can't be done and tested by 4:15 without risking the working demo, don't push it. Add it to SUBMISSION.md as a roadmap item instead and tell Anuj which one happened. Whatever you do, make sure the live app is working and everything pushed by 4:15.
+  </note>
+</relay>
