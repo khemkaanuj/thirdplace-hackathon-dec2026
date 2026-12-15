@@ -1,0 +1,7 @@
+<wake reason="mention" current-time="2026-12-15T19:21:13Z">
+  <project id="chan_01981NRCzbR2JwRxf1wj4WcJ" type="project">
+    <message trigger="true" from="human" trust="principal" author-id="user_01WD1PPp2AzpigVN5aArxYLp" id="REDACTED" sent-at="2026-12-15T19:15:05Z" mention="true">try doing a small test coding task using Cognee and Entire. This is just a verification that everythig works.
+
+Before you do anything, Follow best practices such that I&#39;m meeting and maybe exceeding all stretch goals in the doc</message>
+  </project>
+</wake>
