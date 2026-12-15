@@ -17,7 +17,7 @@ from mcp.client.streamable_http import streamablehttp_client
 from mcp.types import Implementation
 
 MCP_URL = os.getenv("THIRDPLACE_MCP_URL", "http://127.0.0.1:8000/mcp")
-_DATASET = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+_DATASET = re.compile(r"^[A-Za-z0-9_-]{1,64}(,[A-Za-z0-9_-]{1,64}){0,9}$")  # one name or a comma list
 
 
 class MemoryUnavailable(RuntimeError):

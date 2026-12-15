@@ -49,6 +49,7 @@ class ParentProfile(BaseModel):
     constraints: list[str] = Field(default_factory=list)
     liked_advisors: list[str] = Field(default_factory=list, description="advisors whose advice the parent rated helpful")
     disliked_advisors: list[str] = Field(default_factory=list, description="advisors whose advice the parent rated not helpful")
+    active_plan: str = Field("", description="the most recent plan the parent started, with its check-in date, if any")
 
     def is_empty(self) -> bool:
         return not any(self.model_dump().values())
@@ -83,7 +84,7 @@ class ProfilerAgent:
 
     async def learn_from_message(self, parent_id: str, message: str) -> ParentProfile:
         facts = await llm(message, LEARN_PROMPT, ParentProfile)
-        facts.liked_advisors, facts.disliked_advisors = [], []
+        facts.liked_advisors, facts.disliked_advisors, facts.active_plan = [], [], ""
         if not facts.is_empty():
             await self.mem.remember(
                 f"Facts about parent {parent_id} (learned from their question):\n{facts.as_text()}",
@@ -113,12 +114,12 @@ class ProfilerAgent:
         try:
             context = await self.mem.recall(
                 f"What do we know about parent {parent_id} and their child: name, age or stage, values, beliefs, "
-                "parenting style, location, constraints, and which advisors they rated helpful or not helpful?",
+                "parenting style, location, constraints, which advisors they rated helpful or not helpful, and any plan they started?",
                 datasets=parent_dataset(parent_id), only_context=True,
             )
         except Exception:  # no dataset yet: a brand-new parent
             return ParentProfile()
-        if "Facts about parent" not in context and "rated advice card" not in context:
+        if not any(k in context for k in ("Facts about parent", "rated advice card", "started a plan")):
             return ParentProfile()
         return await llm(context, "Summarize these remembered facts into the parent's profile. Use only what is stated.", ParentProfile)
 
@@ -148,7 +149,50 @@ RANK_PROMPT = (
 )
 
 
+TRIPLET = re.compile(r"^(.+?) --\[(.+?)\]--> (.+?)(?:\s{2}\(|$)")
+
+
+def _node_name(raw: str) -> str:
+    raw = raw.strip()
+    m = CARD_ID.search(raw)
+    if m:
+        return f"card {m.group(1)}"
+    return raw.split(" [")[0].split(" Source:")[0][:40]
+
+
+def parse_triplets(context: str, limit: int = 25) -> list[tuple[str, str, str]]:
+    """Pull 'node --[relation]--> node' lines out of Cognee's graph context."""
+    out = []
+    for line in context.split("Connections:", 1)[-1].splitlines():
+        m = TRIPLET.match(line.strip())
+        if m:
+            out.append((_node_name(m.group(1)), m.group(2), _node_name(m.group(3))))
+    return list(dict.fromkeys(out))[:limit]
+
+
+class Standalone(BaseModel):
+    query: str = Field(description="the parent's latest message rewritten as a self-contained question")
+
+
+REWRITE_PROMPT = (
+    "Rewrite the parent's latest message as one self-contained question, resolving words like 'it', "
+    "'that' or 'this' from the earlier turns of the conversation. Keep the parent's wording and details. "
+    "If it is already self-contained, return it unchanged."
+)
+
+
 class AdvisorAgent:
+    async def standalone(self, question: str, recent: list[tuple[str, str]]) -> str:
+        """Conversation continuity: turn a follow-up ('how long should it be?') into a full
+        question using the last few turns, before recalling from memory."""
+        if not recent:
+            return question
+        convo = "\n".join(f"Parent: {q}\nThirdPlace: {a[:400]}" for q, a in recent[-3:])
+        try:
+            return (await llm(f"Earlier turns:\n{convo}\n\nLatest message: {question}", REWRITE_PROMPT, Standalone)).query
+        except Exception:
+            return question
+
     def __init__(self) -> None:
         self.mem = CogneeMCP("advisor")
         self.cards = {c["id"]: c for c in load_cards()}
@@ -162,10 +206,19 @@ class AdvisorAgent:
                     found.append(self.cards[cid])
         return found
 
+    async def graph_context(self, question: str) -> list[tuple[str, str, str]]:
+        """The slice of the knowledge graph Cognee walks for this question (for the 'why' panel)."""
+        try:
+            text = await self.mem.recall(question, datasets=",".join(CARD_DATASETS), search_type="GRAPH_COMPLETION",
+                                         only_context=True, top_k=6)
+        except Exception:
+            return []
+        return parse_triplets(text)
+
     async def ask(self, parent_id: str, session_id: str, question: str, profile: ParentProfile) -> dict:
-        cards = await self.recall_cards(question)
+        cards, triplets = await asyncio.gather(self.recall_cards(question), self.graph_context(question))
         if not cards:
-            return {"answer": "I couldn't find advice on that in memory yet.", "cards": []}
+            return {"answer": "I couldn't find advice on that in memory yet.", "cards": [], "triplets": triplets}
         card_block = "\n\n".join(card_to_text(c) for c in cards)
         ranking = await llm(
             f"Parent profile:\n{profile.as_text()}\n\nQuestion: {question}\n\nRecalled advice cards:\n{card_block}",
@@ -183,7 +236,53 @@ class AdvisorAgent:
         top = "; ".join(f"{c['id']} ({c['advisor']})" for c in ranked[:3])
         await self.mem.remember(f"Parent {parent_id} asked: {question}\nThirdPlace answered: {ranking.answer}\nTop advice: {top}",
                                 session_id=session_id, dataset_name=parent_dataset(parent_id))
-        return {"answer": ranking.answer, "cards": ranked}
+        return {"answer": ranking.answer, "cards": ranked, "triplets": triplets,
+                "profile_used": profile.model_dump(), "datasets": CARD_DATASETS + [parent_dataset(parent_id)]}
+
+
+# ---------------------------------------------------------------- actions
+
+class Plan(BaseModel):
+    title: str = Field(description="short name, e.g. 'Gentle bedtime check-ins'")
+    steps: list[str] = Field(description="3 concrete steps adapted to this parent's situation")
+    check_in_days: int = Field(description="days until a sensible check-in, 3-14")
+    partner_message: str = Field(description="a 2-3 sentence message the parent could send their partner or caregiver to get on the same page")
+
+
+class PlanAgent:
+    """Turns a piece of recalled advice into an action: a plan saved to the
+    parent's memory, a calendar reminder to check in, and a message to share."""
+
+    def __init__(self) -> None:
+        self.mem = CogneeMCP("planner")
+
+    async def make_plan(self, parent_id: str, profile: ParentProfile, question: str, card: dict) -> dict:
+        import datetime as dt
+
+        plan = await llm(
+            f"Parent profile:\n{profile.as_text()}\n\nTheir question: {question}\n\nAdvice they chose (from {card['advisor']}):\n{card['advice']}",
+            "Turn the chosen advice into a short, gentle, practical plan for this parent. No medical claims.", Plan,
+        )
+        today = dt.date.today()
+        check_in = today + dt.timedelta(days=max(3, min(14, plan.check_in_days)))
+        await self.mem.remember(
+            f"Parent {parent_id} started a plan on {today.isoformat()}: {plan.title}, based on advice card {card['id']} "
+            f"from {card['advisor']}. Steps: {' / '.join(plan.steps)}. Check in on {check_in.isoformat()}.",
+            dataset_name=parent_dataset(parent_id), background=True,
+        )
+        return {"plan": plan, "check_in": check_in, "ics": _ics(plan, check_in)}
+
+
+def _ics(plan: Plan, day) -> str:
+    stamp = day.strftime("%Y%m%d")
+    desc = "\\n".join(f"{i + 1}. {s}" for i, s in enumerate(plan.steps)).replace(",", "\\,").replace(";", "\\;")
+    title = plan.title.replace(",", "\\,").replace(";", "\\;")
+    return "\r\n".join([
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ThirdPlace//EN", "BEGIN:VEVENT",
+        f"UID:{stamp}-{abs(hash(plan.title))}@thirdplace", f"DTSTAMP:{stamp}T000000Z", f"DTSTART;VALUE=DATE:{stamp}",
+        f"SUMMARY:ThirdPlace check-in: {title}", f"DESCRIPTION:How is it going?\\n{desc}",
+        "END:VEVENT", "END:VCALENDAR", "",
+    ])
 
 
 if __name__ == "__main__":
