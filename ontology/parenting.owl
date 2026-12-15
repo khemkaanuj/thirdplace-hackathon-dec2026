@@ -1,0 +1,90 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns="http://thirdplace.app/ontology#" xml:base="http://thirdplace.app/ontology" xmlns:owl="http://www.w3.org/2002/07/owl#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#">
+  <owl:Ontology rdf:about="http://thirdplace.app/ontology"><rdfs:comment>ThirdPlace parenting ontology: who gives advice, about what, and the values, beliefs, style, location, constraints and child stage behind it.</rdfs:comment></owl:Ontology>
+  <owl:Class rdf:about="http://thirdplace.app/ontology#Parent"></owl:Class>
+  <owl:Class rdf:about="http://thirdplace.app/ontology#Advisor"><rdfs:subClassOf rdf:resource="http://thirdplace.app/ontology#Parent"/></owl:Class>
+  <owl:Class rdf:about="http://thirdplace.app/ontology#Child"></owl:Class>
+  <owl:Class rdf:about="http://thirdplace.app/ontology#Advice"></owl:Class>
+  <owl:Class rdf:about="http://thirdplace.app/ontology#Topic"></owl:Class>
+  <owl:Class rdf:about="http://thirdplace.app/ontology#Value"></owl:Class>
+  <owl:Class rdf:about="http://thirdplace.app/ontology#Belief"></owl:Class>
+  <owl:Class rdf:about="http://thirdplace.app/ontology#ParentingStyle"></owl:Class>
+  <owl:Class rdf:about="http://thirdplace.app/ontology#Location"></owl:Class>
+  <owl:Class rdf:about="http://thirdplace.app/ontology#Constraint"></owl:Class>
+  <owl:Class rdf:about="http://thirdplace.app/ontology#AgeStage"></owl:Class>
+  <owl:Class rdf:about="http://thirdplace.app/ontology#Source"></owl:Class>
+  <owl:ObjectProperty rdf:about="http://thirdplace.app/ontology#gives_advice"><rdfs:domain rdf:resource="http://thirdplace.app/ontology#Advisor"/><rdfs:range rdf:resource="http://thirdplace.app/ontology#Advice"/></owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="http://thirdplace.app/ontology#about_topic"><rdfs:domain rdf:resource="http://thirdplace.app/ontology#Advice"/><rdfs:range rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="http://thirdplace.app/ontology#holds_value"><rdfs:domain rdf:resource="http://thirdplace.app/ontology#Parent"/><rdfs:range rdf:resource="http://thirdplace.app/ontology#Value"/></owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="http://thirdplace.app/ontology#holds_belief"><rdfs:domain rdf:resource="http://thirdplace.app/ontology#Parent"/><rdfs:range rdf:resource="http://thirdplace.app/ontology#Belief"/></owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="http://thirdplace.app/ontology#has_style"><rdfs:domain rdf:resource="http://thirdplace.app/ontology#Parent"/><rdfs:range rdf:resource="http://thirdplace.app/ontology#ParentingStyle"/></owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="http://thirdplace.app/ontology#lives_in"><rdfs:domain rdf:resource="http://thirdplace.app/ontology#Parent"/><rdfs:range rdf:resource="http://thirdplace.app/ontology#Location"/></owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="http://thirdplace.app/ontology#has_constraint"><rdfs:domain rdf:resource="http://thirdplace.app/ontology#Parent"/><rdfs:range rdf:resource="http://thirdplace.app/ontology#Constraint"/></owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="http://thirdplace.app/ontology#has_child"><rdfs:domain rdf:resource="http://thirdplace.app/ontology#Parent"/><rdfs:range rdf:resource="http://thirdplace.app/ontology#Child"/></owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="http://thirdplace.app/ontology#at_stage"><rdfs:domain rdf:resource="http://thirdplace.app/ontology#Child"/><rdfs:range rdf:resource="http://thirdplace.app/ontology#AgeStage"/></owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="http://thirdplace.app/ontology#from_source"><rdfs:domain rdf:resource="http://thirdplace.app/ontology#Advice"/><rdfs:range rdf:resource="http://thirdplace.app/ontology#Source"/></owl:ObjectProperty>
+  <owl:ObjectProperty rdf:about="http://thirdplace.app/ontology#suits_stage"><rdfs:domain rdf:resource="http://thirdplace.app/ontology#Advice"/><rdfs:range rdf:resource="http://thirdplace.app/ontology#AgeStage"/></owl:ObjectProperty>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Sleep"><rdf:type rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Feeding"><rdf:type rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Breastfeeding"><rdf:type rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Formula"><rdf:type rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Solids"><rdf:type rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Teething"><rdf:type rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Health"><rdf:type rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Fever"><rdf:type rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Daycare"><rdf:type rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Childcare"><rdf:type rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Potty_training"><rdf:type rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Behavior"><rdf:type rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Tantrums"><rdf:type rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Gear"><rdf:type rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Activities"><rdf:type rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Postpartum"><rdf:type rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Travel"><rdf:type rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Screen_time"><rdf:type rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Development"><rdf:type rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Sharing"><rdf:type rdf:resource="http://thirdplace.app/ontology#Topic"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Evidence_based"><rdf:type rdf:resource="http://thirdplace.app/ontology#Value"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Natural_remedies"><rdf:type rdf:resource="http://thirdplace.app/ontology#Value"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Gentle_parenting"><rdf:type rdf:resource="http://thirdplace.app/ontology#Value"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Safety_first"><rdf:type rdf:resource="http://thirdplace.app/ontology#Value"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Frugal"><rdf:type rdf:resource="http://thirdplace.app/ontology#Value"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Convenience"><rdf:type rdf:resource="http://thirdplace.app/ontology#Value"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Independence"><rdf:type rdf:resource="http://thirdplace.app/ontology#Value"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Routine"><rdf:type rdf:resource="http://thirdplace.app/ontology#Value"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Cultural_tradition"><rdf:type rdf:resource="http://thirdplace.app/ontology#Value"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Equal_partnership"><rdf:type rdf:resource="http://thirdplace.app/ontology#Value"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Self_care"><rdf:type rdf:resource="http://thirdplace.app/ontology#Value"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Sleep_training_is_fine"><rdf:type rdf:resource="http://thirdplace.app/ontology#Belief"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Co_sleeping"><rdf:type rdf:resource="http://thirdplace.app/ontology#Belief"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Follow_pediatrician"><rdf:type rdf:resource="http://thirdplace.app/ontology#Belief"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Baby_led_weaning"><rdf:type rdf:resource="http://thirdplace.app/ontology#Belief"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Limit_screens"><rdf:type rdf:resource="http://thirdplace.app/ontology#Belief"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Attachment_parenting"><rdf:type rdf:resource="http://thirdplace.app/ontology#ParentingStyle"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Structured_routine"><rdf:type rdf:resource="http://thirdplace.app/ontology#ParentingStyle"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Free_range"><rdf:type rdf:resource="http://thirdplace.app/ontology#ParentingStyle"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Authoritative"><rdf:type rdf:resource="http://thirdplace.app/ontology#ParentingStyle"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Relaxed"><rdf:type rdf:resource="http://thirdplace.app/ontology#ParentingStyle"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Fremont"><rdf:type rdf:resource="http://thirdplace.app/ontology#Location"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Bay_Area"><rdf:type rdf:resource="http://thirdplace.app/ontology#Location"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#California"><rdf:type rdf:resource="http://thirdplace.app/ontology#Location"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#United_States"><rdf:type rdf:resource="http://thirdplace.app/ontology#Location"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#India"><rdf:type rdf:resource="http://thirdplace.app/ontology#Location"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Working_parent"><rdf:type rdf:resource="http://thirdplace.app/ontology#Constraint"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Stay_at_home_parent"><rdf:type rdf:resource="http://thirdplace.app/ontology#Constraint"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Single_parent"><rdf:type rdf:resource="http://thirdplace.app/ontology#Constraint"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Twins"><rdf:type rdf:resource="http://thirdplace.app/ontology#Constraint"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Budget"><rdf:type rdf:resource="http://thirdplace.app/ontology#Constraint"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#No_family_nearby"><rdf:type rdf:resource="http://thirdplace.app/ontology#Constraint"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#C_section_recovery"><rdf:type rdf:resource="http://thirdplace.app/ontology#Constraint"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Exclusive_breastfeeding"><rdf:type rdf:resource="http://thirdplace.app/ontology#Constraint"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Allergies"><rdf:type rdf:resource="http://thirdplace.app/ontology#Constraint"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Pregnancy"><rdf:type rdf:resource="http://thirdplace.app/ontology#AgeStage"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Newborn"><rdf:type rdf:resource="http://thirdplace.app/ontology#AgeStage"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Infant"><rdf:type rdf:resource="http://thirdplace.app/ontology#AgeStage"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Toddler"><rdf:type rdf:resource="http://thirdplace.app/ontology#AgeStage"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Preschooler"><rdf:type rdf:resource="http://thirdplace.app/ontology#AgeStage"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#School_age"><rdf:type rdf:resource="http://thirdplace.app/ontology#AgeStage"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Fremont_moms_chat"><rdf:type rdf:resource="http://thirdplace.app/ontology#Source"/></owl:NamedIndividual>
+  <owl:NamedIndividual rdf:about="http://thirdplace.app/ontology#Reddit_new_parents"><rdf:type rdf:resource="http://thirdplace.app/ontology#Source"/></owl:NamedIndividual>
+</rdf:RDF>
