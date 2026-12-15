@@ -91,15 +91,15 @@ with st.sidebar:
 
     with st.expander("Optional quick quiz"):
         with st.form("quiz"):
-            child = st.text_input("Child's name", profile.child_name)
-            stage = st.text_input("Child's age or stage (or pregnancy week)", profile.child_stage)
+            kids = st.text_area("Your children, one per line: name, age or stage", "\n".join(f"{c.name}, {c.stage}" for c in profile.children))
             values = st.text_input("What matters most to you (comma separated)", ", ".join(profile.values))
             style = st.text_input("Parenting style", profile.parenting_style)
             location = st.text_input("Where you live", profile.location)
             constraints = st.text_input("Constraints (work, budget, family help...)", ", ".join(profile.constraints))
             if st.form_submit_button("Save to memory"):
                 split = lambda s: [x.strip() for x in s.split(",") if x.strip()]  # noqa: E731
-                quiz = ParentProfile(child_name=child, child_stage=stage, values=split(values),
+                children = [{"name": n.strip(), "stage": s.strip()} for n, _, s in (l.partition(",") for l in kids.splitlines() if l.strip())]
+                quiz = ParentProfile(children=children, values=split(values),
                                      parenting_style=style, location=location, constraints=split(constraints))
                 with st.spinner("Remembering..."):
                     run(profiler.save_quiz(parent_id, quiz))
@@ -119,7 +119,7 @@ with st.sidebar:
 # ---------------------------------------------------------------- ask
 async def answer_turn(pid: str, session_id: str, question: str, recent: list, profile: ParentProfile):
     full_q = await advisor.standalone(question, recent)
-    learned = await profiler.learn_from_message(pid, full_q)
+    learned = await profiler.learn_from_message(pid, full_q, profile.children)
     result = await advisor.ask(pid, session_id, full_q, profile.merge(learned))
     return full_q, learned, result
 
@@ -190,7 +190,8 @@ def cognee_walk(result: dict) -> str:
 def memory_graph(result: dict) -> str:
     """You -> the advisors behind this answer (edge = similarity), their advice cards and topics."""
     p = result.get("profile_used") or {}
-    you = "You" + (f" ({p.get('child_stage')})" if p.get("child_stage") else "")
+    stages = [c["stage"] for c in p.get("children") or [] if c.get("stage")]
+    you = "You" + (f" ({', '.join(stages)})" if stages else "")
     lines = [f'{_q(you)} [fillcolor="#ffd8a8"];']
     for fact in (p.get("values") or [])[:3] + ([p["location"]] if p.get("location") else []):
         lines.append(f'{_q(you)} -> {_q(fact)} [label="holds"];')

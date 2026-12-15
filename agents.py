@@ -15,7 +15,7 @@ import os
 import re
 import sys
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 os.environ.setdefault("LITELLM_LOG", "ERROR")
 
@@ -39,9 +39,13 @@ def parent_dataset(parent_id: str) -> str:
     return f"parent_{parent_id}"
 
 
+class Child(BaseModel):
+    name: str = Field("", description="the child's name, or a label such as 'first child' or 'second child' if no name is known")
+    stage: str = Field("", description="this child's age or stage, e.g. '7 months', 'toddler (2y)', 'pregnant, 30 weeks'")
+
+
 class ParentProfile(BaseModel):
-    child_name: str = Field("", description="child's name or nickname, if mentioned")
-    child_stage: str = Field("", description="child's age or stage, e.g. '7 months', 'toddler (2y)', 'pregnant, 30 weeks'")
+    children: list[Child] = Field(default_factory=list, description="one entry per child; never combine two children into one entry")
     values: list[str] = Field(default_factory=list)
     beliefs: list[str] = Field(default_factory=list)
     parenting_style: str = ""
@@ -51,16 +55,35 @@ class ParentProfile(BaseModel):
     disliked_advisors: list[str] = Field(default_factory=list, description="advisors whose advice the parent rated not helpful")
     active_plan: str = Field("", description="the most recent plan the parent started, with its check-in date, if any")
 
+    @model_validator(mode="before")
+    @classmethod
+    def _single_child_history(cls, data):
+        """Transcripts saved before profiles held several children have child_name/child_stage."""
+        if isinstance(data, dict) and not data.get("children") and (data.get("child_name") or data.get("child_stage")):
+            data = {**data, "children": [{"name": data.get("child_name") or "", "stage": data.get("child_stage") or ""}]}
+        return data
+
     def is_empty(self) -> bool:
         return not any(self.model_dump().values())
 
     def as_text(self) -> str:
         d = self.model_dump()
+        d["children"] = ["{} ({})".format(c.name or "child", c.stage) if c.stage else (c.name or "child") for c in self.children]
         return "\n".join(f"{k}: {', '.join(v) if isinstance(v, list) else v}" for k, v in d.items() if v) or "(nothing known yet)"
 
     def merge(self, other: "ParentProfile") -> "ParentProfile":
         merged = self.model_dump()
+        children = [c.model_copy() for c in self.children]
+        for new in other.children:
+            same = next((c for c in children if c.name.strip().lower() == new.name.strip().lower()), None)
+            if same:
+                same.stage = new.stage or same.stage
+            else:
+                children.append(new.model_copy())
+        merged["children"] = [c.model_dump() for c in children]
         for k, v in other.model_dump().items():
+            if k == "children":
+                continue
             if isinstance(v, list):
                 merged[k] = list(dict.fromkeys(merged[k] + v))
             elif v:
@@ -82,8 +105,15 @@ class ProfilerAgent:
     def __init__(self) -> None:
         self.mem = CogneeMCP("profiler")
 
-    async def learn_from_message(self, parent_id: str, message: str) -> ParentProfile:
-        facts = await llm(message, LEARN_PROMPT, ParentProfile)
+    async def learn_from_message(self, parent_id: str, message: str, known: list[Child] | None = None) -> ParentProfile:
+        kids = "; ".join(f"{c.name or 'child'} ({c.stage or 'age unknown'})" for c in known or []) or "none yet"
+        facts = await llm(
+            f"Children already known: {kids}\n\nMessage: {message}",
+            LEARN_PROMPT + " The parent may have several children: return one entry per child the message is about. "
+            "Reuse the exact name or label of an already known child when the message is about that child. "
+            "A different or additional child gets their own name, or a new label such as 'second child'.",
+            ParentProfile,
+        )
         facts.liked_advisors, facts.disliked_advisors, facts.active_plan = [], [], ""
         if not facts.is_empty():
             await self.mem.remember(
@@ -114,7 +144,8 @@ class ProfilerAgent:
         try:
             context = await self.mem.recall(
                 f"What do we know about parent {parent_id} and their child: name, age or stage, values, beliefs, "
-                "parenting style, location, constraints, which advisors they rated helpful or not helpful, and any plan they started?",
+                "parenting style, location, constraints, which advisors they rated helpful or not helpful, and any plan they started? "
+                "The parent may have more than one child: include every child.",
                 datasets=parent_dataset(parent_id), only_context=True,
             )
         except MemoryUnavailable as exc:
@@ -123,7 +154,7 @@ class ProfilerAgent:
             raise  # an outage must not look like an empty profile
         if not any(k in context for k in ("Facts about parent", "rated advice card", "started a plan")):
             return ParentProfile()
-        return await llm(context, "Summarize these remembered facts into the parent's profile. Use only what is stated.", ParentProfile)
+        return await llm(context, "Summarize these remembered facts into the parent's profile. Use only what is stated. A parent can have several children: different names, or ages that cannot belong to one child, are different children, not a conflict. Return one entry per child with only that child's name (or a label like 'second child') and age or stage, with no commentary.", ParentProfile)
 
 
 # ---------------------------------------------------------------- advisor
