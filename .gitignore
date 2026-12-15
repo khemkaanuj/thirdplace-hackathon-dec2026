@@ -6,3 +6,4 @@ __pycache__/
 # Raw scrubbed source text stays local; only paraphrased advice cards get committed
 data/anonymized_chat_scrubbed.txt
 data/Reddit 700 lines_scrubbed.txt
+.memory_datasets

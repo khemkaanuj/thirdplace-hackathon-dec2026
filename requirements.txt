@@ -1,0 +1,4 @@
+cognee==1.6.13
+cognee-mcp==0.5.13
+fastembed==0.9.1
+mcp==1.30.0
