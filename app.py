@@ -13,7 +13,7 @@ import uuid
 
 import streamlit as st
 
-from agents import AdvisorAgent, ParentProfile, PlanAgent, ProfilerAgent, parent_dataset
+from agents import AdvisorAgent, BuilderAgent, ParentProfile, PlanAgent, ProfilerAgent, parent_dataset
 from mcp_memory import MemoryUnavailable
 
 
@@ -25,8 +25,8 @@ def _loop() -> asyncio.AbstractEventLoop:
 
 
 @st.cache_resource
-def _agents() -> tuple[ProfilerAgent, AdvisorAgent, PlanAgent]:
-    return ProfilerAgent(), AdvisorAgent(), PlanAgent()
+def _agents() -> tuple[ProfilerAgent, AdvisorAgent, PlanAgent, BuilderAgent]:
+    return ProfilerAgent(), AdvisorAgent(), PlanAgent(), BuilderAgent()
 
 
 def run(coro, timeout: float = 240):
@@ -37,7 +37,7 @@ def run(coro, timeout: float = 240):
         st.stop()
 
 
-profiler, advisor, planner = _agents()
+profiler, advisor, planner, builder = _agents()
 HISTORY_DIR = pathlib.Path(__file__).resolve().parent / ".history"  # local transcript per parent, gitignored
 
 
@@ -104,6 +104,16 @@ with st.sidebar:
                     run(profiler.save_quiz(parent_id, quiz))
                 st.session_state.profile = profile.merge(quiz)
                 st.rerun()
+
+    with st.expander("🛠 How was ThirdPlace built?"):
+        st.caption("Answered from Entire checkpoints stored in Cognee (dataset `build_history`).")
+        with st.form("build"):
+            bq = st.text_input("Ask about the build", "Why does the app run Cognee through the MCP server?")
+            if st.form_submit_button("Ask") and bq.strip():
+                with st.spinner("Recalling from build history..."):
+                    st.session_state.build_answer = run(builder.ask(bq))
+        if st.session_state.get("build_answer"):
+            st.write(st.session_state.build_answer)
 
 # ---------------------------------------------------------------- ask
 question = st.chat_input("Ask a parenting question, e.g. 'My 7 month old wakes every 2 hours, what helped other parents?'")

@@ -240,6 +240,38 @@ class AdvisorAgent:
                 "profile_used": profile.model_dump(), "datasets": CARD_DATASETS + [parent_dataset(parent_id)]}
 
 
+# ---------------------------------------------------------------- build history
+
+class BuilderAgent:
+    """Answers questions about how ThirdPlace itself was built, from Entire
+    checkpoint excerpts that were loaded into Cognee (dataset build_history)."""
+
+    DATASET = "build_history"
+
+    def __init__(self) -> None:
+        self.mem = CogneeMCP("builder")
+
+    async def load_checkpoint(self, path) -> None:
+        import pathlib
+
+        data_dir = (pathlib.Path(__file__).resolve().parent / "data").resolve()
+        match = [p for p in data_dir.glob("checkpoint_*.md") if p.resolve() == pathlib.Path(path).resolve()]
+        if not match:
+            raise ValueError("only data/checkpoint_*.md files can be loaded")
+        await self.mem.remember(match[0].read_text(encoding="utf-8"), dataset_name=self.DATASET)
+
+    async def ask(self, question: str) -> str:
+        context = await self.mem.recall(question, datasets=self.DATASET, only_context=True)
+        return (await llm(
+            f"Question about how this app was built: {question}\n\nEntire checkpoint notes recalled from memory:\n{context[:6000]}",
+            "Answer from the checkpoint notes only, in a few sentences. Name the checkpoint ID(s) that show it and "
+            "what was tried, what was learned and what changed. If the notes do not say, say so.", Answer)).text
+
+
+class Answer(BaseModel):
+    text: str
+
+
 # ---------------------------------------------------------------- actions
 
 class Plan(BaseModel):
@@ -286,7 +318,12 @@ def _ics(plan: Plan, day) -> str:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["ask"] and len(sys.argv) >= 4:
+    if sys.argv[1:2] == ["load-checkpoint"] and len(sys.argv) == 3:
+        asyncio.run(BuilderAgent().load_checkpoint(sys.argv[2]))
+        print("Loaded into build_history")
+    elif sys.argv[1:2] == ["build"] and len(sys.argv) >= 3:
+        print(asyncio.run(BuilderAgent().ask(" ".join(sys.argv[2:]))))
+    elif sys.argv[1:2] == ["ask"] and len(sys.argv) >= 4:
         async def _cli(pid: str, q: str) -> None:
             profiler, advisor = ProfilerAgent(), AdvisorAgent()
             profile = await profiler.load_profile(pid)
