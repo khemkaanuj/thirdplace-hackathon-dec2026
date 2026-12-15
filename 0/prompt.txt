@@ -1,0 +1,6 @@
+<wake reason="mention" current-time="2026-12-15T19:44:11Z">
+  <project id="chan_01981NRCzbR2JwRxf1wj4WcJ" type="project">
+    <message trigger="true" from="human" trust="principal" author-id="user_01WD1PPp2AzpigVN5aArxYLp" id="REDACTED" sent-at="2026-12-15T19:43:49Z" mention="true">lets define the vision of the app, and then build the first working bare bones proto before iterating and refining. 
+I want this app to be used by parents of young children before the age of 10. The idea is that currently these parents have a lot of advice from a lot of sources: ChatGPT, YouTube, friends, but most of the advice may not apply to them because different people may have different values, beliefs, parenting styles, situations, and constraints. This app helps you find advice from people who are similar to you on all those aspects. So you ask a question. This app looks for relevant data, figures out the values, beliefs, etc., of the other person who is giving the answer based on whatever it knows about them, and then tells you the responses by prioritizing those which are more relevant for you. Also, write a half-page vision doc of the vision info you have about the app, and save it somewhere in GitHub and local directories. As a Word doc so it can be easily shared with others, not as an MD.</message>
+  </project>
+</wake>
