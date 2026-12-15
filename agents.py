@@ -42,6 +42,7 @@ def parent_dataset(parent_id: str) -> str:
 class Child(BaseModel):
     name: str = Field("", description="the child's name, or a label such as 'first child' or 'second child' if no name is known")
     stage: str = Field("", description="this child's age or stage, e.g. '7 months', 'toddler (2y)', 'pregnant, 30 weeks'")
+    context: list[str] = Field(default_factory=list, description="short facts specific to THIS child: what the parent is trying to do with them, struggles, routines, likes, health notes, e.g. 'trying to drop the afternoon nap'")
 
 
 class ParentProfile(BaseModel):
@@ -51,6 +52,7 @@ class ParentProfile(BaseModel):
     parenting_style: str = ""
     location: str = ""
     constraints: list[str] = Field(default_factory=list)
+    family_context: list[str] = Field(default_factory=list, description="short facts that are generic to the parent or whole family and not about one child, e.g. 'planning a trip to India', 'trying to get more time with partner'")
     liked_advisors: list[str] = Field(default_factory=list, description="advisors whose advice the parent rated helpful")
     disliked_advisors: list[str] = Field(default_factory=list, description="advisors whose advice the parent rated not helpful")
     active_plan: str = Field("", description="the most recent plan the parent started, with its check-in date, if any")
@@ -68,8 +70,17 @@ class ParentProfile(BaseModel):
 
     def as_text(self) -> str:
         d = self.model_dump()
-        d["children"] = ["{} ({})".format(c.name or "child", c.stage) if c.stage else (c.name or "child") for c in self.children]
-        return "\n".join(f"{k}: {', '.join(v) if isinstance(v, list) else v}" for k, v in d.items() if v) or "(nothing known yet)"
+        lines = []
+        for c in self.children:
+            lines.append((c.name or "child") + (f" ({c.stage})" if c.stage else ""))
+            lines += [f"  - {x}" for x in c.context]
+        d.pop("children")
+        family = d.pop("family_context")
+        if family:
+            lines.append("family (generic):")
+            lines += [f"  - {x}" for x in family]
+        lines += [f"{k}: {', '.join(v) if isinstance(v, list) else v}" for k, v in d.items() if v]
+        return "\n".join(lines) or "(nothing known yet)"
 
     def merge(self, other: "ParentProfile") -> "ParentProfile":
         merged = self.model_dump()
@@ -78,6 +89,7 @@ class ParentProfile(BaseModel):
             same = next((c for c in children if c.name.strip().lower() == new.name.strip().lower()), None)
             if same:
                 same.stage = new.stage or same.stage
+                same.context = list(dict.fromkeys(same.context + new.context))
             else:
                 children.append(new.model_copy())
         merged["children"] = [c.model_dump() for c in children]
@@ -111,7 +123,10 @@ class ProfilerAgent:
             f"Children already known: {kids}\n\nMessage: {message}",
             LEARN_PROMPT + " The parent may have several children: return one entry per child the message is about. "
             "Reuse the exact name or label of an already known child when the message is about that child. "
-            "A different or additional child gets their own name, or a new label such as 'second child'.",
+            "A different or additional child gets their own name, or a new label such as 'second child'. "
+            "Also save what this interaction reveals, including what the parent is asking about or trying to do, as short context items: "
+            "put it in that child's `context` when it is about one child, and in `family_context` when it is generic to the parent or family. "
+            "Never put the same item in both. If it is about a child and only one child is known, attach it to that child.",
             ParentProfile,
         )
         facts.liked_advisors, facts.disliked_advisors, facts.active_plan = [], [], ""
@@ -145,7 +160,7 @@ class ProfilerAgent:
             context = await self.mem.recall(
                 f"What do we know about parent {parent_id} and their child: name, age or stage, values, beliefs, "
                 "parenting style, location, constraints, which advisors they rated helpful or not helpful, and any plan they started? "
-                "The parent may have more than one child: include every child.",
+                "The parent may have more than one child: include every child, the context remembered for each child, and generic family context.",
                 datasets=parent_dataset(parent_id), only_context=True,
             )
         except MemoryUnavailable as exc:
@@ -154,7 +169,7 @@ class ProfilerAgent:
             raise  # an outage must not look like an empty profile
         if not any(k in context for k in ("Facts about parent", "rated advice card", "started a plan")):
             return ParentProfile()
-        return await llm(context, "Summarize these remembered facts into the parent's profile. Use only what is stated. A parent can have several children: different names, or ages that cannot belong to one child, are different children, not a conflict. Return one entry per child with only that child's name (or a label like 'second child') and age or stage, with no commentary.", ParentProfile)
+        return await llm(context, "Summarize these remembered facts into the parent's profile. Use only what is stated. A parent can have several children: different names, or ages that cannot belong to one child, are different children, not a conflict. Return one entry per child with only that child's name (or a label like 'second child'), age or stage, and that child's own context items, with no commentary. Keep generic parent or family items in family_context.", ParentProfile)
 
 
 # ---------------------------------------------------------------- advisor
