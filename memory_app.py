@@ -60,13 +60,17 @@ async def load() -> None:
 
 
 def safe_source_path(raw: str) -> pathlib.Path:
-    """Resolve raw to a real file inside samples/ or data/, or exit."""
-    path = pathlib.Path(raw).resolve()
-    if not any(path.is_relative_to(d) for d in ALLOWED_DIRS):
-        sys.exit("load-file only reads files inside samples/ or data/")
-    if not path.is_file():
-        sys.exit(f"No such file: {raw}")
-    return path
+    """Find the file the user named among the files in samples/ or data/, or exit.
+
+    The returned path comes from a directory listing, never from the user's
+    string, so input like ../../.env can't reach files outside those folders.
+    """
+    wanted = pathlib.Path(raw).resolve()
+    for folder in ALLOWED_DIRS:
+        for candidate in folder.glob("*"):
+            if candidate.is_file() and candidate.resolve() == wanted:
+                return candidate
+    sys.exit("load-file only reads existing files inside samples/ or data/")
 
 
 async def load_file(raw_path: str, dataset: str) -> None:
