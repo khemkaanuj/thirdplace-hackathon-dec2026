@@ -1,29 +1,41 @@
 """ThirdPlace: advice from parents like you.
 
-Run:  .venv/bin/streamlit run app.py
+Start the Cognee MCP server first (it owns the memory), then the app:
+    .venv/bin/cognee-mcp --transport http --host 127.0.0.1 --port 8000
+    .venv/bin/streamlit run app.py
 """
 
 import asyncio
 import threading
+import uuid
 
 import streamlit as st
 
-import memory
-from memory import ParentProfile
+from agents import AdvisorAgent, ParentProfile, ProfilerAgent, parent_dataset
+from mcp_memory import MemoryUnavailable
 
 
 @st.cache_resource
 def _loop() -> asyncio.AbstractEventLoop:
-    """One long-lived event loop for Cognee, so its database clients survive reruns."""
     loop = asyncio.new_event_loop()
     threading.Thread(target=loop.run_forever, daemon=True).start()
     return loop
 
 
+@st.cache_resource
+def _agents() -> tuple[ProfilerAgent, AdvisorAgent]:
+    return ProfilerAgent(), AdvisorAgent()
+
+
 def run(coro, timeout: float = 240):
-    return asyncio.run_coroutine_threadsafe(coro, _loop()).result(timeout)
+    try:
+        return asyncio.run_coroutine_threadsafe(coro, _loop()).result(timeout)
+    except MemoryUnavailable as exc:
+        st.error(f"Memory is unavailable: {exc}")
+        st.stop()
 
 
+profiler, advisor = _agents()
 st.set_page_config(page_title="ThirdPlace", page_icon="🌱", layout="wide")
 st.title("ThirdPlace")
 st.caption("Advice from parents like you, ranked by how much their values and situation match yours.")
@@ -32,21 +44,23 @@ st.caption("Advice from parents like you, ranked by how much their values and si
 with st.sidebar:
     parent_id = st.text_input("Your parent ID", value="anuj", help="Your memory is kept separately under this ID.").strip().lower()
     try:
-        memory.parent_dataset(parent_id)
+        parent_dataset(parent_id)
     except ValueError as exc:
         st.error(str(exc))
         st.stop()
 
     if st.session_state.get("parent_id") != parent_id:
         with st.spinner("Recalling what I know about you from memory..."):
-            st.session_state.profile = run(memory.load_profile(parent_id))
+            st.session_state.profile = run(profiler.load_profile(parent_id))
         st.session_state.parent_id = parent_id
+        st.session_state.session_id = f"{parent_id}-{uuid.uuid4().hex[:8]}"
         st.session_state.history = []
+        st.session_state.rated = {}
 
     profile: ParentProfile = st.session_state.profile
     st.subheader("What I know about you")
     st.text(profile.as_text())
-    st.caption("Learned from your questions and stored in Cognee (dataset `parent_%s`)." % parent_id)
+    st.caption(f"Remembered in Cognee (dataset `parent_{parent_id}`), learned from your questions and ratings.")
 
     with st.expander("Optional quick quiz"):
         with st.form("quiz"):
@@ -61,22 +75,31 @@ with st.sidebar:
                 quiz = ParentProfile(child_name=child, child_stage=stage, values=split(values),
                                      parenting_style=style, location=location, constraints=split(constraints))
                 with st.spinner("Remembering..."):
-                    run(memory.save_quiz(parent_id, quiz))
+                    run(profiler.save_quiz(parent_id, quiz))
                 st.session_state.profile = profile.merge(quiz)
                 st.rerun()
 
 # ---------------------------------------------------------------- ask
 question = st.chat_input("Ask a parenting question, e.g. 'My 7 month old wakes every 2 hours, what helped other parents?'")
 if question:
-    with st.spinner("Learning about you from your question..."):
-        learned = run(memory.learn_from_message(parent_id, question))
+    with st.spinner("Profiler agent: learning about you from your question..."):
+        learned = run(profiler.learn_from_message(parent_id, question))
         st.session_state.profile = st.session_state.profile.merge(learned)
-    with st.spinner("Recalling advice from parent memory and ranking it for you..."):
-        result = run(memory.ask(parent_id, question, st.session_state.profile))
+    with st.spinner("Advisor agent: recalling advice from parent memory and ranking it for you..."):
+        result = run(advisor.ask(parent_id, st.session_state.session_id, question, st.session_state.profile))
     st.session_state.history.insert(0, (question, result, learned))
     st.rerun()
 
-for q, result, learned in st.session_state.get("history", []):
+
+def rate(card: dict, helpful: bool) -> None:
+    with st.spinner("Remembering your rating and improving memory..."):
+        run(profiler.record_feedback(parent_id, st.session_state.session_id, card, helpful))
+    st.session_state.rated[card["id"]] = helpful
+    key = "liked_advisors" if helpful else "disliked_advisors"
+    st.session_state.profile = st.session_state.profile.merge(ParentProfile(**{key: [card["advisor"]]}))
+
+
+for n, (q, result, learned) in enumerate(st.session_state.get("history", [])):
     with st.chat_message("user"):
         st.write(q)
         if not learned.is_empty():
@@ -94,3 +117,10 @@ for q, result, learned in st.session_state.get("history", []):
                 left.caption(f"Why: {c['why']}")
                 right.metric("Match", f"{int(c['score'] * 100)}%")
                 right.caption(f"similar {c['similarity']:.0%} · relevant {c['relevance']:.0%}")
+                rated = st.session_state.rated.get(c["id"])
+                if rated is None:
+                    up, down = right.columns(2)
+                    up.button("👍", key=f"up-{n}-{c['id']}", on_click=rate, args=(c, True), help="Helpful: trust parents like this more")
+                    down.button("👎", key=f"dn-{n}-{c['id']}", on_click=rate, args=(c, False), help="Not for me")
+                else:
+                    right.caption("👍 remembered" if rated else "👎 remembered")

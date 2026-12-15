@@ -7,3 +7,4 @@ __pycache__/
 data/anonymized_chat_scrubbed.txt
 data/Reddit 700 lines_scrubbed.txt
 .memory_datasets
+.logs/
