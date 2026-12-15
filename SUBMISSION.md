@@ -34,7 +34,19 @@ Parents of children under 10 get advice from ChatGPT, YouTube, friends and group
 ## Decision story (checkpoint `01M9XMDMME43JXS0CX675388A6`)
 Tried: calling the Cognee SDK directly from the app and CLI. Learned: Cognee's embedded graph database allows one process, so a recall during ingestion failed with a file-lock error. Changed: the Cognee MCP server became the single owner of memory and every agent became an MCP client. Earlier decisions are in `01M9XK4ZYNV08X5065GH1W4C91`.
 
-## Run it
+## Restart the demo (two commands)
+If the app says "Memory is unavailable", run these from the repo folder. Already set up, so nothing else is needed.
+
+1. Cognee MCP server:
+```bash
+nohup env COGNEE_MCP_TOOL_MODE=all .venv/bin/cognee-mcp --transport http --host 127.0.0.1 --port 8000 > .logs/mcp.log 2>&1 &
+```
+2. Streamlit (skip if http://localhost:8501 already loads):
+```bash
+nohup .venv/bin/streamlit run app.py --server.headless true --server.port 8501 > .logs/streamlit.log 2>&1 &
+```
+
+## Run it (first time)
 ```bash
 uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -r requirements.txt   # .env holds the LLM key, never committed
 .venv/bin/python memory.py ingest                                       # once: loads cards/advice_cards.jsonl into Cognee (stop the MCP server first)
