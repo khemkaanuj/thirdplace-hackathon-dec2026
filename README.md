@@ -1,3 +1,9 @@
+# ThirdPlace
+
+Advice from parents like you, ranked by how closely each advisor matches your values and situation. See [SUBMISSION.md](SUBMISSION.md) for the project summary and [docs/Vision.docx](docs/Vision.docx) for the vision.
+
+---
+
 # ThirdPlace: Cognee + Entire verification
 
 A small test that proves the stack works end to end before we build the real

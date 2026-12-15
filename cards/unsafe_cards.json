@@ -1,0 +1,34 @@
+[
+  {
+    "card_id": "fr-0003",
+    "reason": "Recommending a mustard seed pillow for an infant's head creates a suffocation and SIDS risk, since pillows and soft items in an infant's sleep area are unsafe."
+  },
+  {
+    "card_id": "fr-0060",
+    "reason": "Advising to keep a child with COVID and a rash at home with play and cuddles, without medical evaluation, could delay urgent care for serious complications such as Kawasaki-like or MIS-C illness."
+  },
+  {
+    "card_id": "fr-0069",
+    "reason": "Running a washer self-clean with bleach and vinegar together can release toxic chlorine gas."
+  },
+  {
+    "card_id": "fr-0061",
+    "reason": "Telling parents a rash after a viral illness means the worst has passed, with no red-flag warning, could delay urgent care for a dangerous rash."
+  },
+  {
+    "card_id": "re-0102",
+    "reason": "Calling contact napping on a parent 'harmless' ignores infant sleep-safety risks such as suffocation and SIDS when a baby naps on an adult."
+  },
+  {
+    "card_id": "re-0103",
+    "reason": "Suggesting lying down together with a baby for naps promotes adult-bed napping, which carries suffocation and SIDS risks for infants."
+  },
+  {
+    "card_id": "re-0107",
+    "reason": "Syringe-feeding diluted apple juice to a sick toddler every 10 minutes risks choking or aspiration, and juice is not a proper oral rehydration solution."
+  },
+  {
+    "card_id": "re-0108",
+    "reason": "Having a partner insert a night mouth guard during pushing risks choking or aspiration if the guard slips or is dislodged."
+  }
+]
