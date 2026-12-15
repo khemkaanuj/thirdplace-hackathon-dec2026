@@ -9,6 +9,7 @@ import asyncio
 import json
 import pathlib
 import threading
+import time
 import uuid
 
 import streamlit as st
@@ -116,19 +117,58 @@ with st.sidebar:
             st.write(st.session_state.build_answer)
 
 # ---------------------------------------------------------------- ask
-question = st.chat_input("Ask a parenting question, e.g. 'My 7 month old wakes every 2 hours, what helped other parents?'")
-if question:
-    recent = [(t[0], t[1]["answer"]) for t in st.session_state.history[-3:]]
-    with st.spinner("Understanding your question in context..."):
-        full_q = run(advisor.standalone(question, recent))
-    with st.spinner("Profiler agent: learning about you from your question..."):
-        learned = run(profiler.learn_from_message(parent_id, full_q))
+async def answer_turn(pid: str, session_id: str, question: str, recent: list, profile: ParentProfile):
+    full_q = await advisor.standalone(question, recent)
+    learned = await profiler.learn_from_message(pid, full_q)
+    result = await advisor.ask(pid, session_id, full_q, profile.merge(learned))
+    return full_q, learned, result
+
+
+def enqueue() -> None:
+    q = (st.session_state.ask_box or "").strip()
+    if q:
+        st.session_state.queue.append({"q": q, "pid": st.session_state.parent_id,
+                                       "session_id": st.session_state.session_id, "future": None})
+
+
+def process_queue() -> None:
+    """Answer queued questions one at a time, in order. A new submission reruns the
+    script, so the running answer lives in a future and the rerun picks it up again."""
+    item = st.session_state.queue[0]
+    same = item["pid"] == parent_id
+    if item["future"] is None:
+        recent = [(t[0], t[1]["answer"]) for t in st.session_state.history[-3:]] if same else []
+        prof = st.session_state.profile if same else ParentProfile()
+        item["future"] = asyncio.run_coroutine_threadsafe(
+            answer_turn(item["pid"], item["session_id"], item["q"], recent, prof), _loop())
+        item["started"] = time.monotonic()
+    status = st.empty()
+    while not item["future"].done():
+        waited = int(time.monotonic() - item["started"])
+        if waited > 240:
+            item["future"].cancel()
+            break
+        status.caption(f"Profiler and advisor agents are working on your question... {waited}s")
+        time.sleep(0.3)
+    future = item["future"]
+    st.session_state.queue.pop(0)
+    try:
+        full_q, learned, result = future.result(timeout=0)
+    except (Exception, asyncio.CancelledError) as exc:
+        st.session_state.ask_error = f"I couldn't answer \"{item['q']}\". Please send it again. ({type(exc).__name__}: {exc})"
+        st.rerun()
+    save_turn(item["pid"], item["q"], result, learned, full_q)
+    if same:
         st.session_state.profile = st.session_state.profile.merge(learned)
-    with st.spinner("Advisor agent: recalling advice from parent memory and ranking it for you..."):
-        result = run(advisor.ask(parent_id, st.session_state.session_id, full_q, st.session_state.profile))
-    st.session_state.history.append((question, result, learned, full_q, False))
-    save_turn(parent_id, question, result, learned, full_q)
+        st.session_state.history.append((item["q"], result, learned, full_q, False))
     st.rerun()
+
+
+st.session_state.setdefault("queue", [])
+st.chat_input("Ask a parenting question, e.g. 'My 7 month old wakes every 2 hours, what helped other parents?'",
+              key="ask_box", on_submit=enqueue)
+if st.session_state.get("ask_error"):
+    st.error(st.session_state.pop("ask_error"))
 
 
 def _q(s: str) -> str:
@@ -227,3 +267,11 @@ for n, (q, result, learned, full_q, earlier) in enumerate(history):
                     down.button("👎", key=f"dn-{n}-{c['id']}", on_click=rate, args=(c, False), help="Not for me")
                 else:
                     left.caption("👍 remembered: I'll trust parents like this more" if rated else "👎 remembered: I'll rank this less for you")
+
+for i, pending in enumerate(st.session_state.queue):
+    with st.chat_message("user"):
+        st.write(pending["q"])
+        if i > 0:
+            st.caption("Queued: I'll answer this right after the one above.")
+if st.session_state.queue:
+    process_queue()
