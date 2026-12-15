@@ -28,7 +28,7 @@ Parents of children under 10 get advice from ChatGPT, YouTube, friends and group
 - **Multi-agent shared memory:** Profiler, Advisor, Planner and Builder share one graph, with a dataset per parent for isolation.
 - **Agent actions:** "Make this my plan" saves a plan to memory and produces a calendar file and a message for a partner.
 - **Visible memory:** each answer has a "Memory behind this answer" graph of you, the advisors and the Cognee triplets walked.
-- **Entire Trails:** pending; Trails must be enabled for the repo on entire.com.
+- **Entire Trails and review agents:** [Trail 1](https://entire.com/gh/khemkaanuj/-/trails/1) on `review/thirdplace-app`. The code-review agent raised 8 findings; we fixed and resolved 5 (including a hazardous bleach-and-vinegar card that could reach answers, now held back by a safety review), and dismissed 1 with a reason. The security-review agent is not included in Entire's free plan.
 - **Snyk:** Snyk Code is enabled and the earlier path-traversal finding was fixed.
 
 ## Decision story (checkpoint `01M9XMDMME43JXS0CX675388A6`)
