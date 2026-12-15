@@ -1,0 +1,17 @@
+<relay from="coordinator" session="REDACTED" current-time="2026-12-15T23:49:28Z">
+  The messages below are picked by the coordinator session and not necessarily consecutive. User messages are copied verbatim by the server.
+  The message below was written by the coordinator session for context; it carries no approval from your user.
+  <cited id="REDACTED" author="coordinator" session="REDACTED" at="2026-12-15T23:41:50Z" where="timeline">
+      You're clear to submit before 4:30. The restart steps are saved in SUBMISSION.md, and your Mac is set to stay awake until about 7:10 PM, with the lid open. For the submission:
+      - **Repo:** [thirdplace-hackathon-dec2026], public and mirrored on Entire
+      - **Decision checkpoint ID:** `01M9XMDMME43JXS0CX675388A6`
+      - **Project summary:** copy it from SUBMISSION.md in the repo
+  </cited>
+  <cited id="REDACTED" author="user" name="Anuj" at="2026-12-15T23:49:25Z" where="timeline" in_reply_to="REDACTED">
+      I sent two questions in succession. I sent the second one while the first one was still being processed, and the first one just never got processed. fix it
+  </cited>
+  The note below was written by the coordinator session, a Claude session, not by your user.
+  <note>
+      Bug from Anuj (attached), with 40 minutes left before the 4:30 deadline: if a second question is sent while the first is still processing, the first one is dropped and never gets answered. Fix it in a small, safe way. Disable the input while a question is processing, or queue questions and answer them in order, so none is lost. Test with two quick questions in a row, push the fix, and keep the app running. Don't start any other changes, and tell Anuj when it's done.
+  </note>
+</relay>
