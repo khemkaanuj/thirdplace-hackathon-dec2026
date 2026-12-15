@@ -19,8 +19,8 @@ from pydantic import BaseModel, Field
 
 os.environ.setdefault("LITELLM_LOG", "ERROR")
 
-from cards import SOURCE_LABEL, SOURCES, card_to_text, load_cards  # noqa: E402
-from mcp_memory import CogneeMCP  # noqa: E402
+from cards import SOURCE_LABEL, SOURCES, card_to_text, load_cards, load_unsafe_ids  # noqa: E402
+from mcp_memory import CogneeMCP, MemoryUnavailable  # noqa: E402
 
 CARD_DATASETS = list(SOURCES)
 PARENT_ID = re.compile(r"^[a-z0-9_-]{1,40}$")
@@ -117,8 +117,10 @@ class ProfilerAgent:
                 "parenting style, location, constraints, which advisors they rated helpful or not helpful, and any plan they started?",
                 datasets=parent_dataset(parent_id), only_context=True,
             )
-        except Exception:  # no dataset yet: a brand-new parent
-            return ParentProfile()
+        except MemoryUnavailable as exc:
+            if "DatasetNotFoundError" in str(exc):  # confirmed: a brand-new parent
+                return ParentProfile()
+            raise  # an outage must not look like an empty profile
         if not any(k in context for k in ("Facts about parent", "rated advice card", "started a plan")):
             return ParentProfile()
         return await llm(context, "Summarize these remembered facts into the parent's profile. Use only what is stated.", ParentProfile)
@@ -195,7 +197,9 @@ class AdvisorAgent:
 
     def __init__(self) -> None:
         self.mem = CogneeMCP("advisor")
-        self.cards = {c["id"]: c for c in load_cards()}
+        unsafe = load_unsafe_ids()
+        self.cards = {c["id"]: c for c in load_cards() if c["id"] not in unsafe}
+        self.held_back = len(unsafe)
 
     async def recall_cards(self, question: str, top_k: int = 8) -> list[dict]:
         found: list[dict] = []
@@ -237,7 +241,7 @@ class AdvisorAgent:
         await self.mem.remember(f"Parent {parent_id} asked: {question}\nThirdPlace answered: {ranking.answer}\nTop advice: {top}",
                                 session_id=session_id, dataset_name=parent_dataset(parent_id))
         return {"answer": ranking.answer, "cards": ranked, "triplets": triplets,
-                "profile_used": profile.model_dump(), "datasets": CARD_DATASETS + [parent_dataset(parent_id)]}
+                "profile_used": profile.model_dump(), "held_back": self.held_back, "datasets": CARD_DATASETS + [parent_dataset(parent_id)]}
 
 
 # ---------------------------------------------------------------- build history

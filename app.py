@@ -191,6 +191,8 @@ for n, (q, result, learned, full_q, earlier) in enumerate(history):
             st.caption("Remembered about you: " + learned.as_text().replace("\n", " · "))
     with st.chat_message("assistant"):
         st.write(result["answer"])
+        st.caption("Advice from other parents, not medical advice. For fevers, breathing problems, rashes or anything "
+                   "urgent, call your pediatrician." + (f" {result['held_back']} cards were held back after a safety review." if result.get("held_back") else ""))
         with st.expander("🧠 Memory behind this answer"):
             st.caption("Datasets read: " + ", ".join(f"`{d}`" for d in result.get("datasets", [])))
             st.markdown("**You and the parents behind this answer** (thicker line = more similar to you)")
@@ -217,9 +219,10 @@ for n, (q, result, learned, full_q, earlier) in enumerate(history):
                                          mime="text/calendar", key=f"ics-{n}-{c['id']}")
                     left.text_area("Message for your partner or caregiver", p.partner_message, key=f"msg-{n}-{c['id']}", height=90)
                 rated = st.session_state.rated.get(c["id"])
-                if rated is None:
-                    up, down, mk, _ = left.columns([1, 1, 3, 3])
+                up, down, mk, _ = left.columns([1, 1, 3, 3])
+                if plan is None:  # stays available after rating
                     mk.button("Make this my plan", key=f"plan-{n}-{c['id']}", on_click=start_plan, args=(full_q, c))
+                if rated is None:
                     up.button("👍", key=f"up-{n}-{c['id']}", on_click=rate, args=(c, True), help="Helpful: trust parents like this more")
                     down.button("👎", key=f"dn-{n}-{c['id']}", on_click=rate, args=(c, False), help="Not for me")
                 else:

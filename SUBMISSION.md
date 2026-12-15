@@ -37,7 +37,10 @@ Tried: calling the Cognee SDK directly from the app and CLI. Learned: Cognee's e
 ## Run it
 ```bash
 uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -r requirements.txt   # .env holds the LLM key, never committed
+.venv/bin/python memory.py ingest                                       # once: loads cards/advice_cards.jsonl into Cognee (stop the MCP server first)
+.venv/bin/python agents.py load-checkpoint data/checkpoint_01M9XMDMME43JXS0CX675388A6.md   # once: build history for the self-explaining panel
 .venv/bin/cognee-mcp --transport http --host 127.0.0.1 --port 8000   # terminal 1, owns memory
 .venv/bin/streamlit run app.py                                          # terminal 2, http://localhost:8501
 ```
+Parent IDs separate memory but are not logins; this demo has no authentication.
 Demo: ask "My 6 month old wakes at night and we co-sleep, what helped other parents?", rate an answer, restart both processes, reopen with the same parent ID.

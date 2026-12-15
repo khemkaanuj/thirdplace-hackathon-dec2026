@@ -101,23 +101,36 @@ async def extract() -> None:
                 batch = await LLMGateway.acreate_structured_output(
                     text_input=chunk, system_prompt=EXTRACT_PROMPT, response_model=CardBatch
                 )
-                return dataset, i, batch.cards
-            except Exception as exc:  # one bad chunk shouldn't sink the run
-                print(f"  {dataset} chunk {i}: skipped ({type(exc).__name__})", file=sys.stderr)
-                return dataset, i, []
+                return dataset, i, batch.cards, True
+            except Exception as exc:  # reported below; the run then refuses to overwrite the file
+                print(f"  {dataset} chunk {i}: failed ({type(exc).__name__})", file=sys.stderr)
+                return dataset, i, [], False
 
     print(f"Extracting cards from {len(jobs)} chunks...")
     results = await asyncio.gather(*(run(*j) for j in jobs))
 
+    failed = [(d, i) for d, i, cards, ok in results if not ok]
+    if failed:  # keep the existing cards rather than overwrite them with a partial run
+        sys.exit(f"{len(failed)} of {len(jobs)} chunks failed ({failed[:5]}...); left {CARDS_FILE.name} untouched")
+    results = [(d, i, cards) for d, i, cards, _ in results]
     CARDS_FILE.parent.mkdir(exist_ok=True)
     n = 0
-    with CARDS_FILE.open("w", encoding="utf-8") as out:
+    tmp = CARDS_FILE.with_suffix(".tmp")
+    with tmp.open("w", encoding="utf-8") as out:
         for dataset, i, cards in sorted(results, key=lambda r: (r[0], r[1])):
             for card in cards:
                 n += 1
                 record = {"id": f"{dataset[:2]}-{n:04d}", "source": dataset, **card.model_dump()}
                 out.write(json.dumps(record, ensure_ascii=False) + "\n")
+    tmp.replace(CARDS_FILE)
     print(f"Wrote {n} cards to {CARDS_FILE.relative_to(REPO_ROOT)}")
+
+
+def load_unsafe_ids() -> set[str]:
+    """Cards held back from answers after a safety review (cards/unsafe_cards.json).
+    Card ids depend on extraction order, so rerunning `extract` means rerunning the safety review."""
+    path = REPO_ROOT / "cards" / "unsafe_cards.json"
+    return {u["card_id"] for u in json.loads(path.read_text())} if path.exists() else set()
 
 
 def load_cards() -> list[dict]:
