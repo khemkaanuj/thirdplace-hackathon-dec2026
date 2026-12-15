@@ -12,6 +12,7 @@ Memory lives on disk (Cognee's local stores), so `ask` works in a fresh process.
 import asyncio
 import os
 import pathlib
+import re
 import sys
 
 # Answers should come from long-term memory only, not from earlier Q&A turns that
@@ -24,6 +25,11 @@ SAMPLES = {
     "advice_notes": pathlib.Path("samples/advice_note.md"),
 }
 EXTRA_DATASETS_FILE = pathlib.Path(".memory_datasets")  # local, gitignored
+REPO_ROOT = pathlib.Path(__file__).resolve().parent
+# load-file only reads from these folders, so a crafted path can't pull in files
+# from elsewhere on disk (e.g. ../../.ssh/id_rsa or the .env file).
+ALLOWED_DIRS = (REPO_ROOT / "samples", REPO_ROOT / "data")
+DATASET_NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 USAGE = 'Usage: python memory_app.py load | ask "your question" | load-file <path> <dataset>'
 
 
@@ -53,11 +59,22 @@ async def load() -> None:
     print("Done. Memory is on disk; you can quit and run `ask` in a new process.")
 
 
-async def load_file(path: pathlib.Path, dataset: str) -> None:
+def safe_source_path(raw: str) -> pathlib.Path:
+    """Resolve raw to a real file inside samples/ or data/, or exit."""
+    path = pathlib.Path(raw).resolve()
+    if not any(path.is_relative_to(d) for d in ALLOWED_DIRS):
+        sys.exit("load-file only reads files inside samples/ or data/")
+    if not path.is_file():
+        sys.exit(f"No such file: {raw}")
+    return path
+
+
+async def load_file(raw_path: str, dataset: str) -> None:
     import cognee
 
-    if not path.exists():
-        sys.exit(f"No such file: {path}")
+    if not DATASET_NAME.match(dataset):
+        sys.exit("Dataset name must be 1-64 letters, digits, '_' or '-'")
+    path = safe_source_path(raw_path)
     await remember_file(cognee, path, dataset)
     if dataset not in known_datasets():
         with EXTRA_DATASETS_FILE.open("a") as f:
@@ -122,7 +139,7 @@ def main(argv: list[str]) -> None:
             sys.exit(USAGE)
         asyncio.run(ask(question))
     elif command == "load-file" and len(argv) == 4:
-        asyncio.run(load_file(pathlib.Path(argv[2]), argv[3]))
+        asyncio.run(load_file(argv[2], argv[3]))
     else:
         sys.exit(USAGE)
 
