@@ -17,6 +17,19 @@ parenting copilot for the Agentic AI Hackathon 2.0.
 5. **Built with Entire.** The commit that adds this is linked to an Entire
    checkpoint; see `entire checkpoint list`.
 
+## Stretch goal: the app explains its own development
+
+The explain excerpt of checkpoint `01M9XK4ZYNV08X5065GH1W4C91` lives in
+`data/checkpoint_01M9XK4ZYNV08X5065GH1W4C91.md` and loads into its own dataset:
+
+```bash
+.venv/bin/python memory_app.py load-file data/checkpoint_01M9XK4ZYNV08X5065GH1W4C91.md dev_history
+# new process:
+.venv/bin/python memory_app.py ask "Why did we turn off Cognee's session cache, and which checkpoint shows it?"
+```
+
+The answer names the checkpoint ID and cites `dev_history`.
+
 ## Setup
 
 ```bash
