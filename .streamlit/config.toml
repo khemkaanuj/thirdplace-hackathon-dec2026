@@ -1,0 +1,19 @@
+[theme]
+base = "light"
+primaryColor = "#7C5CD6"
+backgroundColor = "#FCFBFF"
+secondaryBackgroundColor = "#F3EEFE"
+textColor = "#2D2540"
+borderColor = "#E7DEFB"
+baseRadius = "14px"
+buttonRadius = "full"
+font = "'Plus Jakarta Sans':https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800"
+headingFont = "'Playfair Display':https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500..800"
+codeTextColor = "#5B3FB5"
+
+[theme.sidebar]
+backgroundColor = "#F6F2FE"
+secondaryBackgroundColor = "#FFFFFF"
+
+[client]
+toolbarMode = "minimal"
