@@ -2,6 +2,8 @@
 
 **Track:** 2, Persistent Personal Agent. **Decision checkpoint:** `01M9XMDMME43JXS0CX675388A6` (run `entire checkpoint explain 01M9XMDMME43JXS0CX675388A6`).
 
+**Submitted snapshot:** git tag [`submission-v1`](https://github.com/khemkaanuj/thirdplace-hackathon-dec2026/tree/submission-v1).
+
 ## The problem
 Parents of children under 10 get advice from ChatGPT, YouTube, friends and group chats, but most of it doesn't fit them: advisors differ in values, beliefs, parenting style, location and constraints. ThirdPlace finds advice from parents who are similar to you and ranks answers by that similarity, with a "why this fits you" note. The full vision is in [docs/Vision.docx](docs/Vision.docx).
 
@@ -21,7 +23,7 @@ Parents of children under 10 get advice from ChatGPT, YouTube, friends and group
 | 5 | Load-bearing | Without Cognee there are no advice cards and no profile |
 
 ## Bonus criteria
-- **Explains its own development:** sidebar "How was ThirdPlace built?" answers from checkpoint excerpts in `build_history`.
+- **Explains its own development:** the "How was ThirdPlace built?" page answers from checkpoint excerpts in `build_history`.
 - **Memory that learns:** 👍/👎 are stored permanently, then `improve` runs; liked advisors rank higher next time.
 - **Cognee MCP server:** all reads and writes go through it (`mcp_memory.py`).
 - **Ontology grounding:** `cognify(ontology_file_path=...)`.
