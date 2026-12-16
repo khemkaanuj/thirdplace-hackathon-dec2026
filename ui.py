@@ -33,6 +33,8 @@ CSS = """
 .tp-word { font-family:'Playfair Display', Georgia, serif; font-weight:700; font-size:1.75rem; line-height:1.1; color:#5F45AF; }
 .tp-tag { font-size:.8rem; color:var(--tp-muted); margin-top:.1rem; }
 
+.st-key-welcome-chip button { border-radius:16px; padding:.4rem .7rem; min-height:0; background:#fff; border:1px solid var(--tp-soft); }
+.st-key-welcome-chip button p { font-size:.78rem; line-height:1.3; text-align:left; }
 .tp-hero { text-align:center; padding: 3.2rem 0 1.6rem; }
 .tp-hero .h { font-family:'Playfair Display', Georgia, serif; font-weight:700; font-size:2.7rem; line-height:1.15;
   background: linear-gradient(95deg, #5F45AF 10%, #A78BFA 90%); -webkit-background-clip:text; background-clip:text; color:transparent; }
@@ -83,12 +85,24 @@ CSS = """
 </style>
 """
 
+WIDE = "<style>[data-testid='stMainBlockContainer'] { max-width: 1200px !important; }</style>"
+
 SUGGESTIONS = [
     "My 7 month old wakes every 2 hours at night. What helped other parents?",
     "How do I handle tantrums without yelling?",
     "What's the best way to potty train a stubborn toddler?",
     "How do we prepare our toddler for a new sibling?",
 ]
+
+
+def plan_chip(plan: str) -> str:
+    title = re.split(r",| based on| \(|;|\. ", re.sub(r"^.*?plan[^:]*:\s*", "", plan, flags=re.I))[0].strip(" '\"")
+    title = re.sub(r"^(started\s+)?\d{4}-\d{2}-\d{2}\s*:?\s*", "", title, flags=re.I)
+    title = title[:1].upper() + title[1:]
+    words = title.split()
+    title = " ".join(words[:7]) + ("..." if len(words) > 7 else "")
+    title = re.sub(r"([\\`*_\[\]<>~])", r"\\\1", title)  # button labels are markdown
+    return f"👋 Welcome back! How's “{title}” going?"
 
 
 def header() -> None:

@@ -65,6 +65,11 @@ def save_turn(pid: str, q: str, result: dict, learned: ParentProfile, standalone
 st.set_page_config(page_title="ThirdPlace", page_icon="🌱", layout="wide")
 ui.header()
 
+def prefill_plan(plan: str) -> None:
+    st.query_params.clear()
+    st.session_state.ask_box = f"Update on my plan: {plan.rstrip('. ')}. Here's how it's going: "
+
+
 # ---------------------------------------------------------------- who is asking
 with st.sidebar:
     parent_id = st.text_input("Your parent ID", value="anuj", help="Your memory is kept separately under this ID.").strip().lower()
@@ -84,6 +89,9 @@ with st.sidebar:
         st.session_state.plans = {}
 
     profile: ParentProfile = st.session_state.profile
+    if profile.active_plan:
+        st.button(ui.plan_chip(profile.active_plan), key="welcome-chip", on_click=prefill_plan, args=(profile.active_plan,),
+                  help="Click to write an update on this plan", use_container_width=True)
     ui.profile_panel(profile, _loop())
     st.caption(f"Remembered in Cognee (dataset `parent_{parent_id}`), learned from your questions and ratings.")
 
@@ -104,15 +112,36 @@ with st.sidebar:
                 st.session_state.profile = profile.merge(quiz)
                 st.rerun()
 
-    with st.expander("🛠 How was ThirdPlace built?"):
-        st.caption("Answered from Entire checkpoints stored in Cognee (dataset `build_history`).")
+    if st.query_params.get("page") == "built":
+        st.button("← Back to chat", key="nav-back", on_click=st.query_params.clear, use_container_width=True)
+    else:
+        st.button("🛠 How was ThirdPlace built?", key="nav-built", on_click=st.query_params.update, kwargs={"page": "built"}, use_container_width=True)
+
+# ---------------------------------------------------------------- how it was built (its own page)
+if st.query_params.get("page") == "built":
+    st.html(ui.WIDE)
+    st.header("How was ThirdPlace built?")
+    st.caption("Every commit was recorded as an Entire checkpoint. The key decision checkpoint is stored in Cognee, and the Builder agent answers from it over MCP.")
+    main_col, side_col = st.container(), st.container()
+    with main_col:
         with st.form("build"):
             bq = st.text_input("Ask about the build", "Why does the app run Cognee through the MCP server?")
-            if st.form_submit_button("Ask") and bq.strip():
+            if st.form_submit_button("Ask", type="primary") and bq.strip():
                 with st.spinner("Recalling from build history..."):
                     st.session_state.build_answer = run(builder.ask(bq))
         if st.session_state.get("build_answer"):
-            st.write(st.session_state.build_answer)
+            with st.container(border=True, key="advcard-build"):
+                st.write(st.session_state.build_answer)
+    with side_col:
+        with st.container(border=True, key="advcard-source"):
+            st.markdown("**Decision checkpoint**")
+            st.code("01M9XMDMME43JXS0CX675388A6", language=None)
+            st.markdown("**Source**")
+            st.markdown("Cognee dataset `build_history`, loaded from "
+                        "[the checkpoint notes on GitHub](https://github.com/khemkaanuj/thirdplace-hackathon-dec2026/blob/main/data/checkpoint_01M9XMDMME43JXS0CX675388A6.md)")
+            st.markdown("**See it in Entire**")
+            st.code("entire checkpoint explain 01M9XMDMME43JXS0CX675388A6", language="bash", wrap_lines=True)
+    st.stop()
 
 # ---------------------------------------------------------------- ask
 async def answer_turn(pid: str, session_id: str, question: str, recent: list, profile: ParentProfile):
