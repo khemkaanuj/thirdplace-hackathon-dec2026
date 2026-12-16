@@ -84,8 +84,6 @@ with st.sidebar:
         st.session_state.plans = {}
 
     profile: ParentProfile = st.session_state.profile
-    if profile.active_plan:
-        st.info(f"Welcome back! Last time you started: {profile.active_plan}. How is it going? Rate the advice below or ask a follow-up.")
     ui.profile_panel(profile, _loop())
     st.caption(f"Remembered in Cognee (dataset `parent_{parent_id}`), learned from your questions and ratings.")
 
